@@ -109,3 +109,106 @@ Un protocollo è un insieme di regole che definiscono come i dati devono essere 
 Uno standard è una specifica che descrive come una tecnologia o un protocollo deve funzionare.
 
 Con protocolli e standard indipendenti dalle aziende, tutti i tipi di dispositivi possono comunicare tra loro.
+Gli istituti che definiscono gli standard e protocolli sono principalmente due:
+- IEEE, che ha sviluppato ad esempio gli standard Ethernet (802.3) e WiFi (802.11)
+- IETF, che ha sviluppato ad esempio i protocolli IP, TCP, UDP, HTTP, DNS, ... sottoforma di Request For Comments
+
+Per capire al meglio standard e protocolli, conviene raggruppare i loro lavori in layer: introduciamo i layered models.
+Un dato, per passare da un computer a un altro, passa attraverso diversi processi (ad esempio: la trasmissione fisica del segnale, la trasmissione nella LAN, routing tra diverse LAN, ecc...).
+Un modello ci permette di raggruppare questi lavori in layer.
+I protocolli vivono, solitamente, in uno di questi livelli.
+Insieme formano uno Stack.
+Un esempio di stack è questo:
+<img width="584" height="549" alt="immagine" src="https://github.com/user-attachments/assets/4ecf7f82-cd2d-430d-981b-df8d4ea24300" />
+preso dall'Internet Protocol, usato ancora oggi.
+
+Un modello è una descrizione, non una legge.
+Per questo, esistono versioni diverse dei modelli di rete.
+Di base, il TCP/IP model ha 5 layer:
+- application layer: rappresenta il dato finale che serve all'applicazione, ad esempio un html per un browser
+- transport layer: indica a quale servizio va mandato il dato, ad esempio indicando una porta nella richiesta
+- internet/network layer: indica come il dato deve essere trasportato al server tra una rete e l'altra
+- local network/data link layer: indica come il dato raggiunge il router della LAN
+- physical layer: indica come il dato viene fisicamente passato da un dispositivo all'altro nella LAN
+
+Il physical layer riceve e invia segnali elettrici, ottici o onde radio.
+Definisce: cavi, connettori, livelli di segnale e velocità di collegamento.
+Esempi: cavi UTP in rame, cavi in fibra ottica, segnali WiFi e antenne, Network Interface Cards.
+
+Il local network layer fornisce l'invio "hop-to-hop" dei dati in una LAN.
+Un hop è uno step di un path tra due device: da un router/host, a un router/host.
+Uno switch non conta come hop: gli switch servono solo per estendere la LAN, permettendo a più dispositivi di essere connessi.
+Il local network layer usa i Media Access Control addresses per identificare i dispositivi.
+I protocolli più usati in questo layer sono Ethernet (802.3) e WiFi (802.11).
+
+L'internet layer fornisce il trasporto di dati da host a host attraverso diverse LAN.
+Utililzza gli IP addresses per identificare i dispositivi nelle reti.
+I router operano principalmente a questo livello, usando gli indirizzi ip del destinatario per inoltrare il messaggio all'host finale.
+In questo layer ci sono due protocolli fondamentali: IP (IPv4, IPv6) e ICMP (Internet Control Message Protocol).
+
+Il transport layer fornisce comunicazione end-to-end tra processi.
+Ad esempio, se un server sta facendo girare molti servizi, come un web server e un file server, quando esso riceve un messaggio deve sapere a quale servizio è stato richiesto.
+Può essere anche chiamato "process-to-process" o "service-to-service".
+Questo layer usa le porte per identificare i processi negli host (80, 21, ...).
+Tipicamente opera tra gli host comunicanti; i router operano di solito in base agli ip a livello 3, non a questo (livello 4).
+I due protocolli più importanti in questo layer sono: UDP (User Datagram Protocol) e TCP (Transmission Control Protocol)
+
+L'application layer è dove la comunicazione network incontra l'applicazione.
+Definisce come l'applicazione formatta, invia e interpreta i dati.
+Alcuni protocolli di questo livello sono:
+- http/https        (web pages)
+- ftp, tftp         (transferring files)
+- smtp, pop3, imap  (inviare/ricevere email)
+I dispositivi di rete se ne sbattono dei dettagli di questo layer.
+
+### Encapsulation e decapsulation
+L'encapsulation è il processo di come il dato viene "modificato" per essere mandato da un computer all'altro.
+Ogni passaggio dell'encapsulation è associato a un layer ed è fondamentale per il passaggio successivo.
+La decapsulation è il processo inverso, per leggere un dato arrivato da un altro computer.
+
+Inviando un dato, i passaggi sono:
+- l'application layer prepara il dato da essere inviato, per esempio una richiesta http, una pagina html, un dato in formato json, ....
+- scendendo di layer, il transport layer aggiunge prima del dato un L4 header, aggiungendo porte di destinazione e "mittente"
+- poi l'internet layer aggiunge prima del L4 header il suo L3 layer, che contiene ip di mittente e destinatario
+- il layer 2 poi encapsula il dato con un L2 header davanti all'L3 header, e un L2 trailer dopo i dati dell'application layer. il trailer è usato dal destinatario per controllare se ci sono stati errori di trasmissione
+- infine il physical layer trasmette i bit tramite il medium, che può essere un cavo o un segnale WiFi. i primi dati da essere inviati sono quelli dell'L2 header, finendo poi con quelli dell'L2 trailer per ultimi.
+
+Per ricevere un dato, i passaggi sono:
+- l'host riceve i bit dal layer 1, che "passa" i bit al layer superiore
+- il device esamina le informazioni del L2 header e trailer e le rimuove. questo passaggio è chiamato decapsulation.
+- questo processo continua anche per i layer superiori, dove a livello 3 viene esaminato e tolto l'L3 header e viene passato il messaggio al layer 4
+- e nel layer 4 viene esaminato e tolto l'L4 header e il dato passa al layer 5
+- infine nel layer 5 l'applicazione processa il dato, e se necessario fornisce una risposta, che segue gli stessi passaggi dell'encapsulation essendo un messaggio che esce dal device.
+
+La decapsulation è il contrario dell'encapsulation.
+
+A ogni livello di encapsulation/decapsulation viene dato un nome all'insieme di dati attualmente presenti:
+- la combinazione tra il dato (layer 5) e l'L4 header è chiamata segment quando si usa TCP e datagram quando si usa UDP
+- la combinazione tra il segment/datagram e l'L3 header è chiamata packet
+- la combinazione tra il packet e l'L2 header e trailer è chiamata frame
+
+Esistono anche altri nomi alternativi: Protocol Data Unit.
+- segment/datagram sono anche chiamati L4PDU
+- packet sono anche chiamati L3PDU
+- frame sono anche chiamati L2PDU
+
+Il contenuto di ogni PDU è chiamato payload:
+- al layer 4, il payload è il dato proveniente dal layer 5, senza l'L4 header
+- al layer 3, il paylaod è segment/datagram, quindi anche l'L4 header, ma non l'L3 header
+- al layer 2, il payload è il packet, per cui l'L4 e L3 header più il dato del layer 5, ma non sono inclusi l'L2 header e trailer
+
+## OSI model
+Il modello OSI è stato sviluppato per cercare di sostituire il modello TCP/IP.
+Il modello OSI è costituito da 7 livelli:
+- application
+- presentation
+- session
+- transport
+- network
+- data link
+- physical
+
+Però è risultato essere molto complesso, quindi alla fine non ha mai avuto la stessa popolarità di TCP/IP
+
+
+
