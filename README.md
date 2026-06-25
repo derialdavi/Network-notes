@@ -197,7 +197,7 @@ Il contenuto di ogni PDU è chiamato payload:
 - al layer 3, il paylaod è segment/datagram, quindi anche l'L4 header, ma non l'L3 header
 - al layer 2, il payload è il packet, per cui l'L4 e L3 header più il dato del layer 5, ma non sono inclusi l'L2 header e trailer
 
-## OSI model
+### OSI model
 Il modello OSI è stato sviluppato per cercare di sostituire il modello TCP/IP.
 Il modello OSI è costituito da 7 livelli:
 - application
@@ -209,6 +209,211 @@ Il modello OSI è costituito da 7 livelli:
 - physical
 
 Però è risultato essere molto complesso, quindi alla fine non ha mai avuto la stessa popolarità di TCP/IP
+
+## Cisco IOS CLI
+Cisco IOS è il sistema operativo che gira nei dispositivi cisco.
+Viene utilizzata per gestire i dispositivi.
+Per poter usare la CLI su un dispositivo Cisco, di base, non ci si può connettere in SSH, quindi va collegato fisicamente un cavo (solitamente RJ-45 o USB Mini-B) al computer e usare un emulatore.
+Un cavo RJ-45 usato per la console è chiamato Rollover
+<img width="565" height="490" alt="immagine" src="https://github.com/user-attachments/assets/e0b7959e-d427-49bc-aa68-562db3183338" />
+I pin sono collegati nel seguente modo
+<img width="602" height="543" alt="immagine" src="https://github.com/user-attachments/assets/5681f3c6-fc47-4d84-81b9-e3dcdceab8dc" />
+
+### Comandi base
+Una volta fatto l'accesso alla CLI, ci troveremo nella `user EXEC mode` di un dispositivo Cisco, indicata dal carattere `>`, preceduto dall'hostname di default del dispositivo.
+La user EXEC mode è limitata, serve solo per guardare poche cose, non si possono fare configurazioni.
+
+Per andare in un contesto con più potere, si può usare il comando `enable` (oppure abbreviato `en`) per passare alla `privileged EXEC mode`.
+La privileged EXEC mode è contrassegnata da un `#`.
+La privileged EXEC mode fornisce un accesso completo alle configurazioni del dispositivo, permette di riavviare il dispositivo, ecc...
+Non è la modalità per cambiare le configurazioni, anche se si può cambiare l'ora, salvare i file di configurazione, ecc...
+Per avere una lista di comandi disponibili, usare il comando `?`.
+
+Per modificare le configurazioni, bisogna entrare in `global configuration mode`.
+Per entrare in `global configuration mode` bisogna usare il comando `configure terminal` (o `conf t`) dalla `user EXEC mode`.
+Noteremo di essere in `global configuration mode` perché subito dopo l'hostname comparirà `(config)#`.
+
+#### Impostare una password (non sicura)
+Per evitare che chiunque abbia un cavo console si connetta al nostro dispositivo e guardi/cambi le configurazioni, dalla `global configuration mode` possiamo impostare una password.
+Il comando è
+```
+enable password <password>
+```
+Possiamo vedere che questo comando ha subito fatto effetto usando due volte di fila il comando `exit` per tornare alla `user EXEC mode` e di nuovo il comando `enable` per tornare in `privileged EXEC mode`: questa volta ci verrà chiesta la password.
+
+#### Leggere e salvare file di configurazione
+Ci sono due file di configurazione nel dispositivo:
+- `running-config`: il file attualmente attivo che contiene le impostazioni del dispositivo. Usando i comandi dalla CLI, modifichi solo questo file.
+- `startup-config`: il file di configurazione che viene caricato all'avvio del dispositivo.
+
+Per mostrare il contenuto di `running-config` bisogna usare il comando
+```
+show running-config
+```
+Guardando l'output possiamo vedere il comando che abbiamo utilizzato prima per impostare la password, con la password scritta in chiaro.
+
+Per mostrare il contenuto di `startup-config` invece si usa il comando
+```
+show startup-config
+```
+La prima volta, verrà visualizzato solo il messaggio `startup-config is not present`, perché non abbiamo ancora salvato il file `running-config`.
+
+Per salvare le configurazioni attive ci sonon tre modi:
+- `write`
+- `write memory`
+- `copy running-config startup-config`
+
+Ora usando il comando `show startup config` possiamo vedere le configurazioni aggiornate.
+Possiamo notare però anche in questo caso che la password è visualizzata in chiaro, ed è un rischio.
+Vediamo come migliorarlo.
+
+#### Password encryption
+Per aumentare la sicurezza della nostra password, possiamo usare il seguente comando nella `privileged EXEC mode`:
+```
+service password-encryption
+```
+In questo modo, se runniamo di nuovo `show running config`, vedremo la password crittata, preceduta da un `7` che indica il tipo di algoritmo usato per la crittazione.
+Usare password-encryption comunque non è molto sicuro, in quanto i testi crittografati possono essere decifrati in poco tempo da siti che sono anche online.
+Comunque esiste un metodo più sicuro
+
+#### Impostare password (sicuro)
+Il modo più sicuro per impostare una password è usare il comando
+```
+enable secret <password>
+```
+Usando ora `do sh run` (`do` da usare in `global configuration mode`, `sh run` abbreviazione di `show running-config`) possiamo vedere nel file `enable secret 5 <SNIP>`.
+Il `5` indica l'algoritmo `MD5`.
+Possiamo anche vedere ancora il comando `enable password 7 <SNIP>`, non viene sovrascritto.
+Però se entrambi i comandi sono attivi, `enable password` sarà ignorato.
+
+#### Cancellare/disattivare comandi
+Per annullare i comandi fatti precedentemente, si può usare il `no` davanti al nome del comando che si vuole annullare.
+Ad esempio se uso
+```
+no service password-encryption
+```
+le future password non saranno crittate, quelle precedenti però restano crittate.
+
+## Ethernet LAN switching
+Analiziamo un L2PDU (frame).
+L'header contiene 5 campi:
+1. Preamble
+2. Start Frame Delimiter
+3. Destination: il layer 2 address (MAC address) a cui è destinato il frame
+4. Source: il layer 2 address (MAC address) che ha inviato il frame
+5. Type: indica il protocollo al layer 3 usato nell'encapsulated packet, è quasi sempre IPv4 o IPv6. A volte può essere un campo che indica la lunghezza del dato, dipende dalla versione di Ethernet.
+
+Il trailer invece ha solo un campo: il Frame Check Sequence. Viene usato dal destinatario per controllare che non ci siano stati problemi di trasferimento/ricevimento.
+
+Guardiamo i campi più in dettaglio.
+
+### Frame preamble & SFD
+Il preamble è lungo 7 bytes.
+Il preamble è una serie di 1 e 0 alternati (10101010 * 7).
+Il preamble permette ai dispositivi di sincronizzare il clock del ricevitore, per far sì che il ricevitore ottenga correttamente il resto dei bit.
+
+Lo Start Frame Delimiter invece è lungo 1 byte.
+Ha questo pattern: 10101011.
+Lo Start Frame Delimiter indica la fine del preamble e l'inizio del resto del frame.
+
+### Frame destination & source
+La destination e la source indicano i dispositivi che ricevono e inviano i dati.
+Sono quindi i MAC address dei due dispositivi.
+Il MAC address è composto da 6 byte e indica il dispositivo fisico.
+Il MAC address è fisso ed è assegnato quando è creato il dispositivo.
+Parliamo del MAC address più avanti.
+
+### Frame type/lenght
+Il campo type/lenght è lungo due bytes.
+Questo campo può essere usato per indicare il tipo del packet o la lunghezza del packet.
+Come si distingue?
+Se il valore presente in questo campo è minore o uguale a 1500, allora quel valore indica la lunghezza in bytes del packet.
+Invece se il valore presente in questo campo è maggiore o uguale a 1536, allora quel valore indica il tipo del packet (tipicamente IPv4 o IPv6) e la lunghezza è definita in altri modi.
+Per esempio, in questo campo il valore `0x0800` indica il tipo IPv4, invece il valore `0x86DD` indica il tipo IPv6  
+
+### Frame FCS
+Il frame check sequence è l'unico campo del trailer e serve per controlli.
+è lungo 4 bytes.
+Per eseguire i controlli se ci sono dati corrotti nel frame, viene usato un algoritmo CRC (Cyclic Redundancy Check)
+
+### MAC Addresses
+Per l'Ethernet LAN Switching, i MAC addresses sono fondamentali.
+I MAC addesses sono indirizzi fisici di 6 byte assegnati al dispositivo quando viene costruito.
+Sono a.k.a. Burned-In-Address
+I MAC address sono unici globalmente, esistono MAC address che sono locally unique, ma generalmente sono tutti globally unique.
+I primi tre bytes del MAC address sono gli Organizationally Unique Identifiers, ovvero bytes che identificano la casa produttrice del dispositivo.
+Gli ultimi tre bytes sono unici per ogni dispositivo.
+Un MAC address è composto da 12 cifre esadecimali.
+
+### Flusso di comunicazione locale
+Vediamo come avviene una comunicazione tra dei dispositivi in una LAN.
+Supponiamo che questa sia la rete:
+<img width="1731" height="823" alt="immagine" src="https://github.com/user-attachments/assets/c878ba62-49c5-43cd-9a2e-9d2d2e636e6e" />
+I MAC address usati in questo esempio non sono realistici, sono solo per dimostrazione.
+Ipotiziamo che il PC1 voglia mandare un messaggio al PC2: il PC1 perpara un frame con destination address `AA.AA.AA.00.00.02` e source address `AA.AA.AA.00.00.01`.
+Questo frame è chiamato `Unicast frame`, ovvero un frame indirizzato a un singolo dispositivo.
+Il PC1 trasmette il frame attraverso la sua interfaccia di rete, arrivando allo switch SW1.
+Appena lo SW1 riceve il frame, controlla il source address di esso e lo usa per imparare come raggiungere il PC1.
+Essendo il frame arrivato dall'interfaccia F0/1 con source address `AA.AA.AA.00.00.01`, lo switch sa che per raggiungere il PC1 deve usare l'interfaccia F0/1.
+Per "impararlo" usa una tabella chiamata MAC Address Table.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
