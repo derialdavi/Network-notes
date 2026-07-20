@@ -356,6 +356,27 @@ Il PC1 trasmette il frame attraverso la sua interfaccia di rete, arrivando allo 
 Appena lo SW1 riceve il frame, controlla il source address di esso e lo usa per imparare come raggiungere il PC1.
 Essendo il frame arrivato dall'interfaccia F0/1 con source address `AA.AA.AA.00.00.01`, lo switch sa che per raggiungere il PC1 deve usare l'interfaccia F0/1.
 Per "impararlo" usa una tabella chiamata MAC Address Table.
+A questo punto della simulazione, la MAC Address Table di SW1 sarà così
+<img width="220" height="207" alt="Screenshot 2026-07-20 at 22 11 29" src="https://github.com/user-attachments/assets/b3a847c9-6e41-4c3d-a21c-62432d2e804b" />
+Il MAC address che lo SW1 ha imparato si dice dynamically learned MAC address, perché non è stato configurato manualmente sullo switch.
+
+Ora c'è un problema: la destinazione del frame è `AA.AA.AA.00.00.02` ma SW1 non ce l'ha nella tabella, quindi non sa come raggiungerlo.
+Questo frame è detto Unknown unicast frame, perché la destinazione non è nella MAC address table.
+In questo caso, lo switch può fare solo una cosa: inviare il frame a tutte le interfacce che ha, tranne quella da cui l'ha ricevuto.
+Il pacchetto quindi viene inviato tramite le interfacce F0/2 e F0/3, raggiungendo rispettivamente PC2 e PC3.
+A questo punto, PC3 ignora il pacchetto, perché la destination non corrisponde al suo indirizzo MAC.
+PC2 invece processa il pacchetto, seguendo lo stack OSI (decapsulation).
+Se però PC2 non invia mai una risposta di qualche tipo, SW1 non saprà mai che per raggiungere PC2 deve essere usata l'interfaccia F0/2
+<img width="876" height="423" alt="Screenshot 2026-07-20 at 22 22 52" src="https://github.com/user-attachments/assets/fbed9211-a312-452a-98b7-e1ef663910ff" />
+
+Immaginiamo quindi che PC1 invii un nuovo frame a PC2: il frame raggiunge F0/1; SW1 non aggiorna la MAC address table perché ha già il valore inserito; SW1 invia il frame a tutte le interfacce; PC3 ingora il frame; PC2 lo processa e questa volta invia una risposta a PC1.
+Il frame, con dest `AA.AA.AA.00.00.01` e source `AA.AA.AA.00.00.02`, raggiunge SW1 alla porta F0/2.
+A questo punto, SW1 non avendo nella MAC address table il valore di `AA.AA.AA.00.00.02` lo aggiunge, segnando che `AA.AA.AA.00.00.02` è raggiungibile dall'interfaccia F0/2.
+Dopodiché SW1 guarda la destinazione: l'indirizzo di destinazione è nella MAC address table, quindi il frame, chiamato known unicast frame, viene inviato solo al PC1, tramite l'interfaccia F0/1.
+Infine, PC1 processa il frame seguendo lo stack OSI (decapsulation).
+
+
+
 
 
 
