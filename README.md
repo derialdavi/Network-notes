@@ -370,10 +370,94 @@ Se però PC2 non invia mai una risposta di qualche tipo, SW1 non saprà mai che 
 <img width="876" height="423" alt="Screenshot 2026-07-20 at 22 22 52" src="https://github.com/user-attachments/assets/fbed9211-a312-452a-98b7-e1ef663910ff" />
 
 Immaginiamo quindi che PC1 invii un nuovo frame a PC2: il frame raggiunge F0/1; SW1 non aggiorna la MAC address table perché ha già il valore inserito; SW1 invia il frame a tutte le interfacce; PC3 ingora il frame; PC2 lo processa e questa volta invia una risposta a PC1.
-Il frame, con dest `AA.AA.AA.00.00.01` e source `AA.AA.AA.00.00.02`, raggiunge SW1 alla porta F0/2.
-A questo punto, SW1 non avendo nella MAC address table il valore di `AA.AA.AA.00.00.02` lo aggiunge, segnando che `AA.AA.AA.00.00.02` è raggiungibile dall'interfaccia F0/2.
+Il nuovo frame che viene mandato come risposta, con dest `AA.AA.AA.00.00.01` e source `AA.AA.AA.00.00.02`, raggiunge SW1 alla porta F0/2.
+A questo punto, SW1 non avendo nella MAC address table il valore di `AA.AA.AA.00.00.02` lo aggiunge, "imparando" quindi che `AA.AA.AA.00.00.02` è raggiungibile dall'interfaccia F0/2.
 Dopodiché SW1 guarda la destinazione: l'indirizzo di destinazione è nella MAC address table, quindi il frame, chiamato known unicast frame, viene inviato solo al PC1, tramite l'interfaccia F0/1.
 Infine, PC1 processa il frame seguendo lo stack OSI (decapsulation).
+
+Facciamo ora un altro esempio:
+<img width="1908" height="905" alt="Screenshot 2026-07-23 at 23 21 11" src="https://github.com/user-attachments/assets/e159c33e-9710-4631-ae32-fe6e7b8cb871" />
+In questa rete notiamo alcune cose:
+- le porte degli switch sono ora G0/*, il che vuol dire che hanno una velocità maggiore
+- i mac address sono realistici, inoltre tutti i mac address hanno lo stesso OUI, ciò vuol dire che sono tutti della stessa marca
+- è stato aggiunto il seguente indirizzo ip in alto: 192.168.1.0/24
+- a ogni PC è stato assegnato un indirizzo ip: 192.168.1.1|2|3|4
+Non andremo nel dettaglio degli indirizzi ip in questa sezione, per ora basta sapere che sono un identificativo di un dispositivo in una rete.
+
+Quando un dispositivo manda un frame, non è presente solo il mac address del mittente/destinatario.
+Encapsulato nel frame è presente l'internet protocol packet, che contiene source e destination ip addresses.
+Ad esempio se PC1 vuole comunicare con PC3 viene fatto con l'ip address, ma il frame conterrà:
+- source ip: 192.168.1.1
+- destination ip: 192.168.1.3
+- source mac: 0C.2F.B0.11.9D.00
+- destination mac: unknown
+PC1 deve quindi scoprire il MAC address di PC3, perché gli switch operano con i MAC address, non gli indirizzi ip.
+
+#### Address Resolution Protocol
+Address Resolution Protocol (ARP) è un protocollo utilizzato per scoprire un Layer 2 address (ovvero MAC addresses) a partire da un Layer 3 address (ip address) conosciuto.
+L'esempio che stavamo guardando prima è proprio il caso in cui ci serve ARP: il mittente conosce l'ip del destinatario, ma non il mac address del destinatario.
+
+ARP consiste in due messaggi:
+- ARP request, mandato dal device che vuole conoscere il mac addres del destinatario
+- ARP reply, inviato per informare il mittente del MAC address
+Nel nostro esempio, PC1 manda ARP request e PC3 manda ARP reply.
+ARP request è un broadcast ethernet frame, ovvero è mandato a tutti gli host della rete.
+ARP reply è unicast, inviata solo a chi ha mandato la richiesta.
+
+Vediamo nell'effettivo come avviene lo scambio di pacchetti se PC1 vuole mandare un messaggio a PC3.
+PC1 conosce l'ip di destinazione 192.168.1.3 ma non il mac address, il frame risulta quindi questo
+<img width="505" height="239" alt="Screenshot 2026-07-24 at 00 13 29" src="https://github.com/user-attachments/assets/c02d1297-ceca-44d0-ba52-cd16113e9439" />
+per scoprire il mac address, PC1 manda un ARP request, prepara quindi un frame simile a quello sopra, con destination mac FF.FF.FF.FF.FF.FF, ovvero broadcast
+<img width="615" height="329" alt="Screenshot 2026-07-24 at 00 15 12" src="https://github.com/user-attachments/assets/69d8ac1b-4376-4c80-b9f9-dde0edd8070f" />
+Il frame raggiunge SW1, SW1 si segna nella sua MAC address table che 0C.2F.B0.11.9D.00 è raggiungibile da G0/0
+<img width="1914" height="931" alt="Screenshot 2026-07-24 at 00 20 27" src="https://github.com/user-attachments/assets/ba2a3fec-05a7-4e2a-bb38-ef650c03a608" />
+Poi leggendo come destination FF.FF.FF.FF.FF.FF, inoltra il frame a tutte le interfacce tranne a quella da cui l'ha ricevuto.
+PC2 ignora il frame perché il campo dst ip non corrisponde al suo ip.
+<img width="1903" height="956" alt="Screenshot 2026-07-24 at 00 21 22" src="https://github.com/user-attachments/assets/fca0d49f-975c-44b3-b34d-8363185762b4" />
+SW2 fa la stessa cosa di SW1, quindi si segna che 0C.2F.B0.11.9D.00 è raggiungibile da G0/2, inoltra il frame a tutte le interfacce tranne a quella da cui l'ha ricevuto.
+<img width="1919" height="940" alt="Screenshot 2026-07-24 at 00 22 30" src="https://github.com/user-attachments/assets/29787c74-8784-4f39-bf81-669640ffbf58" />
+PC4 ignora il frame perché il campo dst ip non corrisponde al suo ip.
+<img width="1920" height="950" alt="Screenshot 2026-07-24 at 00 23 18" src="https://github.com/user-attachments/assets/b93d1122-6458-494a-a751-39ae23306b0f" />
+A questo punto, PC3 riconosce che il destination ip corrisponde al suo stesso ip, quindi invia un ARP reply a PC1
+<img width="612" height="330" alt="Screenshot 2026-07-24 at 00 25 09" src="https://github.com/user-attachments/assets/96869e77-aad5-4fbc-b27d-a9c963334ec1" />
+PC3 manda il pacchetto alla sua interfaccia di rete e raggiunge SW2, che si segna che per raggiungere PC3 deve usare l'interfaccia G0/0 nella sua MAC address table
+<img width="1920" height="962" alt="Screenshot 2026-07-24 at 00 27 01" src="https://github.com/user-attachments/assets/c1aa18bd-43da-407f-b760-b2f602369cb3" />
+A questo punto siccome SW2 conosce già come raggiungere PC1, manda un known unicast frame all'interfaccia G0/2.
+SW1 fa la stessa cosa, inviando l'ARP reply a PC1, che potrà finalmente imparare il MAC address di PC3.
+
+Per tenere traccia dei mac address i computer hanno l'ARP table, ovvero una tabella in cui agli indirizzi ip sono associati i mac address.
+Per vederla su Unix/Mac/Windows puoi usare `apr -a`.
+
+#### Ping
+ping è un tool per testare se due dispositivi di una rete sono raggiungibili.
+ping misura roundtrip time (PC1->PC3->PC1).
+similmente ad ARP, ping usa due messaggi:
+- ICMP Echo Request
+- ICMP Echo Reply
+Ping viene utilizzato con l'inidirizzo ip, quindi se il dispositivo non conosce il mac address del destinatario, prima dei messaggi ICMP ci saranno i messaggi ARP
+<img width="1871" height="411" alt="Screenshot 2026-07-24 at 00 38 18" src="https://github.com/user-attachments/assets/5b342001-eb9a-4f5d-aa60-a4ad6f6c392d" />
+in quest'immagine il primo ping faila perché è stata prima dovuta fare un arp request, poi una volta conosciuto il mac address non ci sono stati problemi.
+<img width="1920" height="785" alt="Screenshot 2026-07-24 at 00 41 03" src="https://github.com/user-attachments/assets/c1bf3bf1-d7d6-48be-b5a7-e42faf822656" />
+qua vediamo lo scambio di pacchetti per il ping.
+
+Per vedere l'arp table in un dispositivo cisco tipo un router, il comando è `show arp`.
+Per vedere la MAC address table invece in un dispositivo cisco tipo uno switch, il comando è `show mac address-table`.
+
+Prima di procedere osserviamo una cosa interessante da wireshark: se mandiamo un pacchetto di 36 byte tramite `ping <ip> size 36`, possiamo vedere che viene aggiunto del padding alla fine del frame, questo perché il frame deve avere una lunghezza minima di 60 bytes.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
