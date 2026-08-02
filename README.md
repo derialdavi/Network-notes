@@ -445,6 +445,57 @@ Per vedere la MAC address table invece in un dispositivo cisco tipo uno switch, 
 
 Prima di procedere osserviamo una cosa interessante da wireshark: se mandiamo un pacchetto di 36 byte tramite `ping <ip> size 36`, possiamo vedere che viene aggiunto del padding alla fine del frame, questo perché il frame deve avere una lunghezza minima di 60 bytes.
 
+## IPv4 Addressing
+Nella precedente sezione abbiamo parlato dell'Ethernet LAN switching, quindi come i dati viaggiano all'interno di una LAN collegati a uno switch.
+Da adesso espanderemo il nostro orizzonte, capendo come inoltrare i pacchetti al di fuori della LAN, ad altre LANs.
+Stiamo quindi andando dal Layer 2 (data link layer) al Layer 3 (network layer) dell'osi model.
+Ricordiamo che il Layer 3 fornisce connessione tra host di diverse reti, fornendo indirizzi logici (IP addresses).
+Il layer 3 fornisce inoltre anche una selezione di un percorso da un mittente al destinatario.
+Un esempio di dispositivo che opera al Layer 3 è il router.
+
+Prendiamo questa rete
+<img width="1916" height="494" alt="Screenshot 2026-08-02 at 23 33 41" src="https://github.com/user-attachments/assets/1251f59c-650c-48f1-8c29-59b86df42019" />
+I dispositivi sono collegati tutti tramite switch, quindi vuol dire che sono nella stessa rete.
+Anche aggiungendo altri switch, la situazione non cambia, perché ricordiamo che gli switch servono ad ampliare una LAN.
+Ipotizzando quindi che PC1 invii un broadcast frame, esso verrebbe raggiunto da PC2, PC3 e PC4
+<img width="1910" height="451" alt="Screenshot 2026-08-02 at 23 36 59" src="https://github.com/user-attachments/assets/c5b8202f-d664-435c-9905-c580ab5ff6da" />
+
+Ipotiziamo adesso di aggiungere un router in mezzo ai due switch in questo modo
+<img width="1914" height="498" alt="Screenshot 2026-08-02 at 23 38 42" src="https://github.com/user-attachments/assets/dda636bd-12fc-4d34-bf32-1e4f0fbcb416" />
+Adesso abbiamo diviso i dispositivi in due reti diverse.
+Avendo diviso le due reti dobbiamo anche aggiornare gli indirizzi ip, vedendo una situazione come questa
+<img width="1917" height="483" alt="Screenshot 2026-08-02 at 23 44 31" src="https://github.com/user-attachments/assets/46a0bc8c-4fab-4267-b060-a4a839b03b89" />
+
+Notiamo che nelle reti prese in considerazione, i primi tre numeri sono sempre uguali per ogni dispositivo della rete e cambia solo il quarto numero, questo perché i primi tre rappresentano la rete e il quarto rappresenta il dispositivo all'interno della rete.
+Allo stesso modo, anche il numero dopo lo `/` rimane uguale.
+Quel numero serve a indicare quali numeri, prima del `/`, indicano la rete e quali numeri indicano gli hosts.
+In questo caso, `/24` indica che i primi tre numeri indicano la rete e l'ultimo numero indica gli host.
+
+Nella rete appena vista comunque manca qualcosa: anche il router ha bisogno di un indirizzo IP.
+Più precisamente ha bisogno di un indirizzo IP per ogni interfaccia che usa.
+Possiamo quindi assegnare all'interfaccia G0/0 l'IP 192.168.1.254 e all'interfaccia G0/1 l'ip 192.168.2.254
+<img width="1915" height="557" alt="Screenshot 2026-08-02 at 23 52 02" src="https://github.com/user-attachments/assets/347391a0-62cf-4045-817b-eb0a0dbf4d7f" />
+
+Adesso, se PC1 invia un broadcast frame, il pacchetto si fermerà a PC2 e a R1 poiché il router, non agendo come lo switch, non invia il pacchetto a tutte le interfacce quando riceve un broadcast frame dato che il broadcast "agisce" solo a livello di LAN.
+
+
+IP è il protocollo maggiormente usato al livello 3, e v4 è la versione in uso nella maggior parte delle reti.
+Diamo un'occhiata a un IPv4 header
+<img width="1895" height="573" alt="Screenshot 2026-08-02 at 23 56 10" src="https://github.com/user-attachments/assets/423418e1-169b-4855-be11-2b49007ccb0c" />
+
+Possiamo notare che ci sono tanti campi all'interno di un IPv4 header, molti di più rispetto a quelli dell'Ethernet header.
+Di questi campi ne parleremo più avanti, ma adesso concentriamoci su Source IP Address e Destination IP Address
+
+### IPv4 addresses
+
+
+
+
+
+
+
+
+
 
 
 
