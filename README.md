@@ -487,6 +487,85 @@ Possiamo notare che ci sono tanti campi all'interno di un IPv4 header, molti di 
 Di questi campi ne parleremo più avanti, ma adesso concentriamoci su Source IP Address e Destination IP Address
 
 ### IPv4 addresses
+Gli indirizzi IPv4 sono lunghi 4 bytes (32 bits).
+Un esempio di indirizzo ip è `192.168.1.254`.
+Ognuno di questi numeri separati da un punto rappresenta 1 byte (8 bits)
+
+<img width="1137" height="452" alt="Screenshot 2026-08-03 at 22 50 02" src="https://github.com/user-attachments/assets/e696148c-f1dc-4fb4-9105-00c661711fe7" />
+
+<img width="1170" height="615" alt="Screenshot 2026-08-03 at 22 51 31" src="https://github.com/user-attachments/assets/c6ea805b-2370-4ade-8b88-3df192f18db7" />
+
+Prima abbiamo visto che c'era anche quel `/24` e abbiamo detto che rappresenta quanti numeri indicano la rete e quanti gli host.
+Dopo aver visto come sono fatti gli ip addresses in binario, possiamo dire che il numero dopo lo slash indica il numero di bit che rappresentano la rete a partire da sinistra.
+I primi 24 bit sono proprio i primi 3 bytes.
+Gli ultimi bits (8) indicano gli hosts.
+
+<img width="1175" height="598" alt="Screenshot 2026-08-03 at 22 55 09" src="https://github.com/user-attachments/assets/133af63f-d569-4945-b88c-1b59c83410f4" />
+
+In questo caso, `192.168.1` è l'indirizzo di rete e `.254` è "l'identificativo" dell'host all'interno di quella rete.
+
+Tornando allo schema di rete di prima, abbiamo questa situazione
+
+<img width="1326" height="514" alt="Screenshot 2026-08-03 at 22 56 52" src="https://github.com/user-attachments/assets/2f6b137e-8e3c-4f0e-92fd-e1ba863bf7ea" />
+
+Vediamo un altro esempio
+
+<img width="1080" height="595" alt="Screenshot 2026-08-03 at 22 58 45" src="https://github.com/user-attachments/assets/08197e6f-5f11-4b6a-9094-703e7342e860" />
+
+In questo indirizzo abbiamo `/16` cioè i primi 16 bits (2 bytes) indicano la rete, gli altri due gli hosts.
+Questo vuol dire che tutti gli host in quella rete avranno i primi due bytes uguali a `154.78`.
+
+Come ultimo esempio prendiamo questo
+
+<img width="1062" height="572" alt="Screenshot 2026-08-03 at 23 00 39" src="https://github.com/user-attachments/assets/620c4f98-ae9e-4f69-b9dd-369d7b8329a6" />
+
+In questo indirizzo ip i bist di rete sono i primi 8 (1 byte), gli altri indicano i dispositivi.
+
+#### IPv4 classes
+Gli ipv4 sono divisi in classi.
+Le classi sono definite da come cominciano i primi 8 bit dell'indirizzo.
+Di seguito una tabella rappresentate le classi:
+
+<img width="865" height="588" alt="Screenshot 2026-08-03 at 23 03 57" src="https://github.com/user-attachments/assets/25282cd4-66c3-4659-9d3a-cbcd2b5ef3f0" />
+
+La prima classe è la clasee A.
+Un IPv4 è di classe A se il primo bit è 0, questo vuol dire che il valore decimale del primo byte è compreso nel range 0-127 (perché mettendo a 1 tutti gli altri bit si ottiene 127).
+La seconda classe è B.
+Un ip di classe B comincia con i bit `10`, dunque i valori decimali del primo byte vanno da 128 a 192
+(continua con le altre classi: C -> 110; D -> 1110; E -> 1111).
+
+Le classi su cui ci concentriamo per ora sono A, B e C.
+Gli indirizzi in classe D sono indirizzi riservati per il multicast, altro tipo di indirizzo diverso da unicast e broadcast di cui parleremo più avanti.
+Gli indirizzi di classe E sono riservati per usi sperimentali.
+
+Possiamo dedurre che nella classe A è possibile avere poche reti, ma ognuna di queste reti può avere tantissimi hosts.
+Al contrario, la classe C può avere tante reti, ma ognuna con "pochi" hosts.
+Di seguito una tabella che rappresenta il numero di reti e host per le tre classi principali:
+
+<img width="1288" height="207" alt="Screenshot 2026-08-03 at 23 19 50" src="https://github.com/user-attachments/assets/0be27ec4-9332-40d6-8659-8d22c7f55000" />
+
+C'è però da considerare una cosa: siccome il primo indirizzo di ogni rete è riservato perché è l'indirizzo di rete appunto, non può essere assegnato a nessun host e allo stesso modo l'ultimo indirizzo di ogni rete che è l'indirizzo di broadcast non può essere assegnato a nessun host.
+Il numero di hosts per ogni rete è dunque uguale al numero di indirizzi possibili meno 2.
+
+#### Loopback addresses
+Un ultima cosa sugli indirizzi di classe A: l'ultimo indirzzo considerato utilizzabile nella classe A è 126.
+Questo perché la rete 127 è chiamata `loopback`, ovvero quando si vogliono mandare dei pacchetti di rete allo stesso dispositivo da cui sono stati inviati, ad esempio per fare dei test.
+
+<img width="1247" height="542" alt="Screenshot 2026-08-03 at 23 14 51" src="https://github.com/user-attachments/assets/f32c9c04-b63d-45d9-bb5b-d7776bc7a008" />
+
+Facendo un ping a un ip di questa rete infatti notiamo che otteniamo le risposte e che il round trip time è zero, perché i pacchetti non vanno da nessuna parte ma semplicemente tornano indietro.
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
