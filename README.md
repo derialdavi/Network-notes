@@ -555,6 +555,94 @@ Questo perché la rete 127 è chiamata `loopback`, ovvero quando si vogliono man
 
 Facendo un ping a un ip di questa rete infatti notiamo che otteniamo le risposte e che il round trip time è zero, perché i pacchetti non vanno da nessuna parte ma semplicemente tornano indietro.
 
+### Netmask
+Usare la notazione `/xx` per indicare i bit che rappresentano la rete è una cosa relativamente nuova, prima si usava un altro sistema.
+I dispositivi Cisco ancora usano questa vecchia notazione, chiamata netmask.
+La netmask è come un indirizzo ip, dove i bit della porzione di rete è tutta 1 e i bit della porzione di host è tutta 0.
+Ad esempio, per la classe A (`/8`), la netmask è `255.0.0.0`, per la classe B (`/16`) è `255.255.0.0`, per la classe C (`/24`) è `255.255.255.0`.
+Questa notazione è scritta così perché facendo l'AND bitwise tra l'indirizzo ip e la netmask si ottiene l'indirizzo di rete di un indirizzo ip.
+
+```
+indirizzo ip: 192.168.1.1   => 11000000.10101000.00000001.00000001
+maschera:     255.255.255.0 => 11111111.11111111.11111111.00000000
+                               -----------------------------------
+                               11000000.10101000.00000001.00000000  => 192.168.1.0: indirizzo di rete
+```
+
+### network addresses
+Gli indirizzi di rete sono gli indirizzi che hanno la porzione di host tutta a 0.
+Rappresentano la rete stessa.
+Un indirizzo di rete non piò essere assegnato ad un host.
+Ad esempio `192.168.1.0/24` è un indirizzo di rete perché l'ultimo byte, che è la porzione di host, ha tutti i bit a zero.
+Questo indirizzo non piò essere assegnato a nessuno, il primo inidirzzo utilizzabile è il primo sopra quell'indirizzo, ovvero `192.168.1.1/24`.
+
+### broadcast addresses
+Al contrario dei network addresses, i broadcast addresses sono gli indirizzi ip che hanno i bit della porzione di host tutti a 1.
+Ad esempio `192.168.1.255/24` è un indirizzo di broadcast.
+Allo stesso modo dei network address, non possono essere assegnati a degli host e l'ultimo indirizzo utilizzabile è il numero prima.
+
+Il broadcast address del layer 3 corrisponde al broadcast address del layer 2, `FF:FF:FF:FF:FF:FF`, quindi se un host manda un pacchetto di layer 2 con destination IP = `192.168.1.255`, quando verrà incapsulato il destination mac address conterrà `FF:FF:FF:FF:FF:FF`.
+
+<img width="1315" height="544" alt="Screenshot 2026-09-16 at 22 45 24" src="https://github.com/user-attachments/assets/b8fca6ec-87e8-4d3b-81bf-afaa4a434249" />
+
+## Come impostare un indirizzo IP su un router Cisco
+per configurare un interfaccia di un router cisco bisogna andare in global configuration mode, prima però, dalla privileged exec mode possiamo vedere un brief delle interfacce del router
+```sh
+R1>en
+R1#show ip interface brief
+Interface              IP-Address    OK?   Method  Status                 Protocol
+GigabitEthernet0/0     unassigned    YES   unset   administratively down  down
+GigabitEthernet0/1     unassigned    YES   unset   administratively down  down
+GigabitEthernet0/2     unassigned    YES   unset   administratively down  down
+GigabitEthernet0/3     unassigned    YES   unset   administratively down  down
+```
+questo comando ci da il nome delle interfacce disponibili (interface), l'indirizzo ip assegnato (IP-Address) che di default è unassigned quindi non è assegnato nessun indirizzo ip, se l'interfaccia ha un indirizzo valido (OK?) campo probabilmente vecchio perché ora se metti un ip non valido ti blocca proprio, il modo in cui è stato assegnato l'indirizzo ip (method), lo stato "fisico" della porta tipo layer 1 quindi tipo se i cavi sono effettivamente collegati correttamente, administratively down è il valore di default quando si usa il comando shutdown (negli switch non esiste administratively down, solo up o down), anche se colleghiamo i cavi delle varie porte, senza fare altre configurazioni, lo status rimane administratively down, infine protocol indica lo stato del layer 2, siccome il layer 1 è down, anche il layer 2 è down, non può essere altrimenti, piò succedere il contrario però
+
+ora impostiamo gli indirizzi ip:
+```sh
+R1#conf t
+R1(config)#interface gigabitethernet0/0
+R1(config-if)#ip address 10.255.255.254 255.0.0.0
+R1(config-if)#no shutdown
+```
+ora controlliamo che le impostazioni siano effettivamente impostate, possiamo utilizzare il comando della exec mode direttamente dalla modalità di configurazione usando il `do` prima del comando
+```sh
+R1(config-if)#do sh ip int br
+Interface              IP-Address      OK?   Method   Status                 Protocol
+GigabitEthernet0/0     10.255.255.254  YES   manual   up                     up
+GigabitEthernet0/1     unassigned      YES   unset    administratively down  down
+GigabitEthernet0/2     unassigned      YES   unset    administratively down  down
+GigabitEthernet0/3     unassigned      YES   unset    administratively down  down
+```
+vediamo tutto come aspettato.
+per configurare la prossima interfaccia, possiamo direttamente dalla modalità config usare il comando `int g0/1`, senza dover usare exit per tornare alla exec mode.
+a questo punto possiamo rifare i passaggi impostando i nuovi valori che ci servono
+
+per ottenere tutte le informazioni sulle interfacce possiamo utilizzare il comando `show interfaces`, eventualmente seguito dal nome dell'interfaccia specifica, per avere tutti i dettagli
+
+possiamo anche settare delle descrizioni alle interfacce.
+con il comando `show interfaces description` vediamo la colonna description
+```sh
+R1#show interfaces description
+Interface              Status                 Protocol  Description
+GigabitEthernet0/0     up                     up
+GigabitEthernet0/1     administratively down  down
+GigabitEthernet0/2     administratively down  down
+GigabitEthernet0/3     administratively down  down
+```
+e possiamo settarla dalla modalità configurazione dell'interfaccia con il comando `description`, seguito dalla descrizione
+```sh
+R1(config)#int g0/0
+R1(config-if)#description ## interfaccia rete 1
+R1(config-if)#do sh int desc
+Interface              Status                 Protocol  Description
+GigabitEthernet0/0     up                     up        ## interfaccia rete 1
+GigabitEthernet0/1     administratively down  down
+GigabitEthernet0/2     administratively down  down
+GigabitEthernet0/3     administratively down  down
+```
+
+
 
 
 
