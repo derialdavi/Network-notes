@@ -585,7 +585,7 @@ Il broadcast address del layer 3 corrisponde al broadcast address del layer 2, `
 
 <img width="1315" height="544" alt="Screenshot 2026-09-16 at 22 45 24" src="https://github.com/user-attachments/assets/b8fca6ec-87e8-4d3b-81bf-afaa4a434249" />
 
-## Come impostare un indirizzo IP su un router Cisco
+### Come impostare un indirizzo IP su un router Cisco
 per configurare un interfaccia di un router cisco bisogna andare in global configuration mode, prima però, dalla privileged exec mode possiamo vedere un brief delle interfacce del router
 ```sh
 R1>en
@@ -642,7 +642,74 @@ GigabitEthernet0/2     administratively down  down
 GigabitEthernet0/3     administratively down  down
 ```
 
+## Switch interfaces
+Uno switch di norma ha molte più interfacce di un router, e questo lo sappiamo già.
+Guardiamo la configurazione delle porte di uno switch in questa situazione
 
+<img width="419" height="245" alt="Screenshot 2026-09-18 at 00 22 11" src="https://github.com/user-attachments/assets/e0a00e8e-87fd-422b-a575-bf0a7b54db3a" />
+
+```sh
+SW1#show ip interface brief 
+Interface              IP-Address      OK? Method Status                Protocol 
+FastEthernet0/1        unassigned      YES manual up                    up 
+FastEthernet0/2        unassigned      YES manual up                    up 
+FastEthernet0/3        unassigned      YES manual up                    up 
+FastEthernet0/4        unassigned      YES manual down                  down 
+FastEthernet0/5        unassigned      YES manual down                  down 
+FastEthernet0/6        unassigned      YES manual down                  down 
+FastEthernet0/7        unassigned      YES manual down                  down 
+FastEthernet0/8        unassigned      YES manual down                  down 
+FastEthernet0/9        unassigned      YES manual down                  down 
+FastEthernet0/10       unassigned      YES manual down                  down 
+FastEthernet0/11       unassigned      YES manual down                  down 
+FastEthernet0/12       unassigned      YES manual down                  down 
+FastEthernet0/13       unassigned      YES manual down                  down 
+FastEthernet0/14       unassigned      YES manual down                  down 
+FastEthernet0/15       unassigned      YES manual down                  down 
+FastEthernet0/16       unassigned      YES manual down                  down 
+FastEthernet0/17       unassigned      YES manual down                  down 
+FastEthernet0/18       unassigned      YES manual down                  down 
+FastEthernet0/19       unassigned      YES manual down                  down 
+FastEthernet0/20       unassigned      YES manual down                  down 
+FastEthernet0/21       unassigned      YES manual down                  down
+```
+notiamo che di default, senza aver fatto nessuna configurazione se non attaccare i cavi, le porte collegate hanno lo stato e il protocol ad up.
+notiamo anche che nonostante questo sia uno switch, che quindi opera al layer 2, ha la colonna ip-address (e il comando stesso per mostrare la tabella è show ip interface). questa colonna rimarrà sempre unassigned, per ora. il concetto di multilayer switch lo vedremo più avanti.
+
+nella colonna dello status, il valore administratively down è diverso da down: administratively down vuol dire che una porta, collegata a un altro dispositivo o no, è stata "spenta" con il comando shutdown, down invece vuol dire che la porta non è proprio collegata.
+di default, i router hanno il comando shutdown applicato a tutte le porte, gli switch invece no.
+
+un altro comando utile per le interfacce di uno switch è `show interface status`
+```sh
+SW1#sh int status
+Port      Name               Status       Vlan       Duplex  Speed Type
+Fa0/1                        connected    1          a-full  a-100 10/100BaseTX
+Fa0/2                        connected    1          a-full  a-100 10/100BaseTX
+Fa0/3                        connected    1          a-full  a-100 10/100BaseTX
+Fa0/4                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/5                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/6                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/7                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/8                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/9                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/10                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/11                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/12                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/13                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/14                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/15                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/16                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/17                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/18                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/19                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/20                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/21                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/22                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/23                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/24                       notconnect   1          auto    auto  10/100BaseTX
+Gig0/1                       notconnect   1          auto    auto  10/100/1000BaseTX
+Gig0/2                       notconnect   1          auto    auto  10/100/1000BaseTX
+```
 
 
 
