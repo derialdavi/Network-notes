@@ -710,6 +710,113 @@ Fa0/24                       notconnect   1          auto    auto  10/100BaseTX
 Gig0/1                       notconnect   1          auto    auto  10/100/1000BaseTX
 Gig0/2                       notconnect   1          auto    auto  10/100/1000BaseTX
 ```
+la colonna `Name` è come la descrizione di un'interfaccia di un router.
+`status` invece è diverso dallo `status` di `show ip interfaces brief`: le porte connesse mostrano con gli host mostrano `connected`, mentre quelle non connesse mostrano `notconnected`. ci possono essere altri stati, li vedremo più avanti.
+`vlan` è un campo per gestire le vlan, argomento che andremo a studiare più avanti. il valore di default è 1.
+`duplex` indica se la comunicazione tra i due dispositivi è half o full duplex. half duplex vuol dire che i dati in un determinato momento non possono andare sia da un dispositivo A->B che B->A, ma solo in una direzione. full duplex invece vuol dire che i dati possono andare in entrambe le direzioni nello stesso momento. in altre parole, half duplex vuol dire che se un dispositivo sta ricevendo dei dati, non può allo stesso tempo inviarne, e viceversa, con il full duplex invece si. il valore di default negli switch cisco del duplex è auto, vuol dire che quando la porta viene connessa proverà automaticamente a capire se l'altro dispositivo può a sua volta comunicare in full duplex, in tal caso il valore sarà `a-full`, altrimenti `a-half` (?), se impostato manualmente invece `full` e `half` (?).
+`speed` indica la velocità con cui i dati vengono trasmessi. il valore di default si comporta in modo simile al duplex: di default è auto, vuol dire che cercherà di configurarsi in maniera automatica alla velocità massima possibile, in base alla velocità che può raggiungere anche l'altro dispositivo. anche questo si può configurare manualmente.
+`type` indica il tipo di interfaccia RJ45 per i cavi UTP.
+
+per configurare duplex e speed di un'interfaccia, bisogna andare in modalità config-if:
+```sh
+SW1(config)#int f0/1
+SW1(config-if)#speed ?
+  10    Force 10 Mbps operation
+  100   Force 100 Mbps operation
+  auto  Enable AUTO speed configuration
+SW1(config-if)#speed 100
+SW1(config-if)#duplex ?
+  auto  Enable AUTO duplex configuration
+  full  Force full duplex operation
+  half  Force half-duplex operation
+SW1(config-if)#duplex full
+SW1(config-if)#description ## to R1
+SW1(config-if)#do sh int stat
+Port      Name               Status       Vlan       Duplex  Speed Type
+Fa0/1     ## to R1           connected    1          full    100   10/100BaseTX
+Fa0/2                        connected    1          a-full  a-100 10/100BaseTX
+Fa0/3                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/4                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/5                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/6                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/7                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/8                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/9                        notconnect   1          auto    auto  10/100BaseTX
+Fa0/10                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/11                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/12                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/13                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/14                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/15                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/16                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/17                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/18                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/19                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/20                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/21                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/22                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/23                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/24                       notconnect   1          auto    auto  10/100BaseTX
+Gig0/1                       notconnect   1          auto    auto  10/100/1000BaseTX
+Gig0/2                       notconnect   1          auto    auto  10/100/1000BaseTX
+```
+ad ogni modo, se devo configurare più interfacce nello stesso modo, al posto che farle manualmente una a una, posso usare i range
+```sh
+SW1(config)#int range f0/3 - 12
+SW1(config-if-range)#description ## not in use
+SW1(config-if-range)#shut
+%LINK-5-CHANGED: Interface FastEthernet0/3, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/4, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/5, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/6, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/7, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/8, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/9, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/10, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/11, changed state to administratively down
+%LINK-5-CHANGED: Interface FastEthernet0/12, changed state to administratively down
+SW1(config-if-range)#do sh int stat
+Port      Name               Status       Vlan       Duplex  Speed Type
+Fa0/1     ## to R1           connected    1          full    100   10/100BaseTX
+Fa0/2                        connected    1          a-full  a-100 10/100BaseTX
+Fa0/3     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/4     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/5     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/6     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/7     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/8     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/9     ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/10    ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/11    ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/12    ## not in use      disabled 1          auto    auto  10/100BaseTX
+Fa0/13                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/14                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/15                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/16                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/17                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/18                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/19                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/20                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/21                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/22                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/23                       notconnect   1          auto    auto  10/100BaseTX
+Fa0/24                       notconnect   1          auto    auto  10/100BaseTX
+Gig0/1                       notconnect   1          auto    auto  10/100/1000BaseTX
+Gig0/2                       notconnect   1          auto    auto  10/100/1000BaseTX
+```
+il comando range può prendere anche dei range separati, per esmpio se vogliamo configurare le porte 5, 6 e poi dalla 9 alla 12, possiamo prender il range così:
+```
+SW1(config)#int range f0/5 - 6, f0/9 - 12
+```
+
+è buona norma impostare le interfacce non in uso in down, per questioni di sicurezza: con le porte sempre in up, una persona con cattive intenzioni può semplicemente attaccare un cavo allo switch e cominciare a mandare pacchetti agli altri host se le porte sono up, invece con le porte in administratively down (e una password allo switch), non può mandare pacchetti agli altri dispositivi.
+
+### autonegotiation (da fare perché non ho voglia ora di questo)
+
+## IPv4 Header
+
+
+
 
 
 
