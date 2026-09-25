@@ -327,7 +327,7 @@ Parliamo del MAC address più avanti.
 Il campo type/lenght è lungo due bytes.
 Questo campo può essere usato per indicare il tipo del packet o la lunghezza del packet.
 Come si distingue?
-Se il valore presente in questo campo è minore o uguale a 1500, allora quel valore indica la lunghezza in bytes del packet.
+Se il valore presente in questo campo è minore o uguale a 1500, allora quel valore indica la lunghezza in bytes del packet, ed è la lunghezza massima del frame.
 Invece se il valore presente in questo campo è maggiore o uguale a 1536, allora quel valore indica il tipo del packet (tipicamente IPv4 o IPv6) e la lunghezza è definita in altri modi.
 Per esempio, in questo campo il valore `0x0800` indica il tipo IPv4, invece il valore `0x86DD` indica il tipo IPv6  
 
@@ -814,6 +814,33 @@ SW1(config)#int range f0/5 - 6, f0/9 - 12
 ### autonegotiation (da fare perché non ho voglia ora di questo)
 
 ## IPv4 Header
+come abbiamo già visto, questo è una rappresentazione di un header del layer 3, in particolare dell'ipv4
+<img width="1857" height="582" alt="Screenshot 2026-09-19 at 13 32 06" src="https://github.com/user-attachments/assets/640948a8-beed-4d93-ac1c-0e17a90a1629" />
+
+- version: è lungo 4 bit, indica la versione di internet protocol in uso, le possibilità sono IPv4 (e il valore dei bit è 0100) o IPv6 (e il valore dei bit è 0110). se la versione in uso è la 6, il resto dell'header sarà composto in modo diverso
+- IHL: internet header length. anche questo è 4 bit. siccome l'ultimo campo dell'IPv4 header, options, è di lunghezza variabile, questo campo serve ad indicare la lunghezza totale effettiva dell'header. la lunghezza dell'header è specificata in unità di 4 byte, cioè se il valore di IHL è 0101, 5 in decimale, allora la lunghezza dell'header è 5x4B = 20B. il valore minimo di questo campo è proprio 5, perché un header IPv4 è lungo proprio 20 bytes se il campo options è vuoto. il valore massimo, avendo 4 bit a disposizione, è 15, dunque la lunghezza massima di un IPv4 header è 60 bytes.
+- DSCP: differentiated services code point. la sua lunghezza è di 6 bit. questo campo è usato per il Quality of Service (QoS), di cui parleremo nello specifico più avanti. serve a priorizzare l'invio di alcuni dati rispetto ad altri. ad esempio dei dati di una chiamata (voce, video) hanno più priorità di un dato di un video su youtube.
+- ECN: explicit congestion notificatiom. lungo 2 bits. fornisce un sistema di notificamento di congestione della rete tra end devices senza dover droppare i pacchetti. questo campo è opzionale e per funzionare è richiesto che i dispositivi host e i dispositivi di rete lo supportino.
+- Total Length: è lungo 16 bits. indica la lunghezza totale del pacchetto, quindi il layer 4 segment (quello "sopra") e il layer 3 header (questo). a differenza dell'IHL, questo field misura in unità di singoli byte, quindi se il valore è 20, vuol dire che il tutto è lungo 20 bytes. il valore minimo è proprio 20, dato che è la lunghezza minima dell'IPv4 header senza nessun dato encapsulato (nota che il segment può essere completamente assente). il valore massimo invece è $2^{16}=65535$
+- identification: lunghezza 16 bits. in caso un pacchetto dovesse venir frammentato in più pacchetti a causa della sua larghezza troppo grande, questo campo è usato per identificare e poi ricostruire a quale pacchetto il frammento appartiene. tutti i frammenti di un pacchetto hanno il loro IPv4 header, ma il valore in questo campo sarà uguale per tutti. i pacchetti vengono frammentati se la loro lunghezza è più grande del Maximum Transmission Unit (MTU). L'MTU solitanetnte è 1500 bytes, che è come la lunghezza massima di un frame ethernet, questi due numeri solo correlati.
+- flags: lunghezza 3 bit. è usato per controllare e identificare i frammenti. funzionano così: il primo bit (bit 0) è riservato e sempre valorizzato a zero (not set); il secondo bit (bit 1) è il `don't fragment bit` (`df-bit`) che indica che un pacchetto non deve essere frammentato; il terzo bit (bit 2) è il more fragment bit (mf-bit) ed è impostato a 1 se ci sono più frammenti per un pacchetto e settato a 0 per l'ultimo frammento. se il pacchetto è unico, senza essere frammentato, l'mf bit è not set.
+- fragment offset: lunghezza 13 bit. usato per indicare la posizione di un frammento di un pacchetto. con questo campo, anche se i frammenti arrivano in disordine, i ricevente li può riordinare.
+- time to live: 8 bits. questo campo è usato per prevenire i loop infiniti. se una serie di pacchetti continuano a essere inviati ad altri router creando un loop, può verificarsi una congestione della rete. per questo ttl indica il numero massimo di hop, ovvero "salti" da un router all'altro", che un pacchetto può ancora fare, prima di essere droppato quando il valore arriva a zero.
+- protocol: 8 bits. indica il tipo di protocollo usato nel layer 4. i valori più comuni sono 1 (icmp), 6 (tcp), 17 (udp) e 89 (ospf). parleremo più in dettaglio di questi protocolli più avanti.
+- checksum: 16 bits. checksum usato per calcolare se ci sono stati errori nella ricezione dell'header ipv4. quando un router riceve un header ipv4, ricalcola il checksum e controlla se è uguale a quello del pacchetto. se non sono uguali, il router droppa il pacchetto. questo campo serve per trovare errori sono nell'header ipv4, non i tutti i dati encapsulati.
+- source/destination ip: 32 bits ciascuno. questi campi li abbiamo già visti nel dettaglio. indicano l'ip del mittente e del destinatario.
+- options: 0-320 bits (0-40 bytes). questo campo è usato raramente. quando l'IHL è maggiore di 5, significa che questo campo è valorizzato. il campo options è così strutturato: copied (1 bit) indica se il campo è copiato in tutti i frammenti del pacchetto; option class (2 bit) indica la "categoria" del frame, il valore 0 indica "control options", 2 indica "debugging and measurement", 1 e 3 sono riservati; option length (8 bits) indica la lunghezza del campo option stesso, questo campo può non esistere in alcuni casi; option data (lunghezza variabile) sono dati specifici, questo campo può non esistere in alcuni casi
+
+Analizziamo un pacchetto di rete con Wireshark per vederlo meglio
+
+<img width="1512" height="487" alt="Screenshot 2026-09-25 at 22 36 09" src="https://github.com/user-attachments/assets/6d983861-98a9-4f46-b5ac-539c8eef4222" />
+
+questo è un pacchetto di ping request, in basso a sinistra possiamo vedere il valore in esadecimale all'interno del pacchetto, mentra a destra possiamo vedere le informazioni, suddivise, del pacchetto.
+apriamo per esempio "Internet Protocol Version 4", che è proprio quello che abbiamo visto ora
+
+<img width="750" height="368" alt="Screenshot 2026-09-25 at 22 39 31" src="https://github.com/user-attachments/assets/be10929e-7ddf-4456-a490-16f883c1e6f1" />
+
+[rapida spiegazione di nuovo dei campi (identification è valorizzato anche se non è frammentato, se lo fosse sarebbero tutti uguali; bit frammentazione; ttl; checksum e ip) e poi fare esempio con `ping size 100000` e `ping size 10000 df-bit`]
 
 
 
