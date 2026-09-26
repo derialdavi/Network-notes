@@ -842,6 +842,16 @@ apriamo per esempio "Internet Protocol Version 4", che è proprio quello che abb
 
 [rapida spiegazione di nuovo dei campi (identification è valorizzato anche se non è frammentato, se lo fosse sarebbero tutti uguali; bit frammentazione; ttl; checksum e ip) e poi fare esempio con `ping size 100000` e `ping size 10000 df-bit`]
 
+## Routing
+Il routing è il processo che fanno i router per determinare quale percorso dovranno fare i pacchetti IP per raggiungere la loro destinazione.
+Per farlo hanno una tabella, chiamata routing table, che contiene le reti che il router può raggiungere e a chi inviare il pacchetto per raggiungerle.
+Il funzionamento è simile alla MAC address table, con la differenza che la mac address table contiene mac addresses mentre la routing table contiene indirizzi ip.
+Quindi quando un router riceve un pacchetto, guarda la sua routing table per vedere se "sa" a quale interfaccia inoltrare il pacchetto per fargli raggiungere la rete di destinazione.
+
+Esistono 3 modi per configurare il routing in un router:
+- automatico, configurato automaticamente quando si collega un'interfaccia
+- statico, configurato manualmente da un amministratore di rete
+- dinamico, configurato dinamicamente con protocolli per scoprire i percorsi, come OSPF
 
 
 
