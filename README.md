@@ -849,9 +849,69 @@ Il funzionamento è simile alla MAC address table, con la differenza che la mac 
 Quindi quando un router riceve un pacchetto, guarda la sua routing table per vedere se "sa" a quale interfaccia inoltrare il pacchetto per fargli raggiungere la rete di destinazione.
 
 Esistono 3 modi per configurare il routing in un router:
+
 - automatico, configurato automaticamente quando si collega un'interfaccia
 - statico, configurato manualmente da un amministratore di rete
 - dinamico, configurato dinamicamente con protocolli per scoprire i percorsi, come OSPF
+
+prediamo questa rete come esempio
+
+<img width="1329" height="278" alt="Screenshot 2026-09-28 at 19 06 48" src="https://github.com/user-attachments/assets/bc249fed-3563-43b1-843b-00fac2dfd4b4" />
+
+configuriamo i router in modo che un pacchetto possa arrivare da pc1 a pc4.
+partiamo dal router uno, confifuriamo le tre interfacce con il corretto indirizzo ip e attiviamo la porta:
+```
+Router>en
+Router#conf t
+Enter configuration commands, one per line.  End with CNTL/Z.
+Router(config)#int g0/0
+Router(config-if)#ip address 192.168.13.1 255.255.255.0
+Router(config-if)#no shut
+
+Router(config-if)#
+%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up
+
+Router(config-if)#int g0/1
+Router(config-if)#ip address 192.168.12.1 255.255.255.0
+Router(config-if)#no shut
+
+Router(config-if)#
+%LINK-5-CHANGED: Interface GigabitEthernet0/1, changed state to up
+
+Router(config-if)#int g0/2
+Router(config-if)#ip address 192.168.1.1 255.255.255.0
+Router(config-if)#no shut
+
+Router(config-if)#
+%LINK-5-CHANGED: Interface GigabitEthernet0/2, changed state to up
+
+%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/2, changed state to up
+```
+per gli altri router eseguiamo lo stesso procedimento.
+
+ora che abbiamo configurato i router, andiamo ad esempio in R1 e guardiamo la sua route table
+```
+R1#show ip route
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, E - EGP
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       * - candidate default, U - per-user static route, o - ODR
+       P - periodic downloaded static route
+
+Gateway of last resort is not set
+
+     192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.1.0/24 is directly connected, GigabitEthernet0/2
+L       192.168.1.1/32 is directly connected, GigabitEthernet0/2
+     192.168.12.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.12.0/24 is directly connected, GigabitEthernet0/1
+L       192.168.12.1/32 is directly connected, GigabitEthernet0/1
+     192.168.13.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.13.0/24 is directly connected, GigabitEthernet0/0
+L       192.168.13.1/32 is directly connected, GigabitEthernet0/0
+```
 
 
 
