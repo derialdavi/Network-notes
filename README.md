@@ -913,6 +913,55 @@ C       192.168.13.0/24 is directly connected, GigabitEthernet0/0
 L       192.168.13.1/32 is directly connected, GigabitEthernet0/0
 ```
 
+Nella parte in alto possiamo vedere i codici che identificano come una route è stata configurata, nella parte in basso invece vediamo le vere e proprie routes.
+Notiamo che i due codici che abbiamo in queste routes sono C ed L:
+- C sta per connected e indica la route per per raggiungere la rete a cui è collegata l'interfaccia
+- L sta per local e indica la route per raggiungere l'effettivo indirizzo ip configurato nell'interfaccia
+
+quando si configura un indirizzo ip in un'interfaccia e la si abilita (`no shut`), questi due tipi di routes vengono creati sempre in automatico.
+
+guardiamo queste routes con maggiore attenzione.
+prendiamo le prime due che vediamo dal comando
+```
+C       192.168.1.0/24 is directly connected, GigabitEthernet0/2
+L       192.168.1.1/32 is directly connected, GigabitEthernet0/2
+```
+abbiamo detto che una connected route è la route per raggiungere la rete a cui l'interfaccia è connessa.
+Notiamo che l'ip del router configurato su quell'interfaccia è 192.168.1.1/24, questo vuol dire che appartiene alla rete 192.168.1.0/24.
+Notiamo che questo indirizzo è la destinazione di questa connected route.
+Questo vuol dire che questa route è una route verso quella rete.
+Questa route quindi fornisce "connettività" a qualsiasi host all'interno di quella rete.
+Quindi il router dice "se ricevo un pacchetto che va mandato a uno qualsiasi degli host della rete 192.168.1.0/24, devo trasmetterlo tramite l'interfaccia GigabitEthernet0/2".
+
+la local route invece è una route per raggiungere l'esatto indirizzo ip configurato nell'interfaccia.
+la netmask /32 è usata per specificare l'esatto indirizzo IP dell'interfaccia, questo perché /32 indica che tutti i 32 bit sono fissi, non possono cambiare.
+anche se l'ip è configurato come 192.168.1.1/24 la local route è verso 192.168.1.1/32, ovvero solo quell'indirizzo ip, nessun altro.
+Quindi il router dice "se ricevo un pacchetto destinato a questo indirizzo ip, il pacchetto è per me".
+
+Dato che 192.168.1.1/24 fa parte della rete 192.168.1.0/24, se non avessimo la local route e un host mandasse un pacchetto al router, il router vedrebbe che può raggiungere il dispositivo di destinazione, che in questo caso è sé stesso, tramite l'interfaccia GigabitEthernet0/2 e quindi rimanderebbe lo stesso pacchetto dentro la rete.
+
+la local route evita questo comportamento perché è configurata con un "match" più stretto.
+un "match" è un valore booleano risultato dal fatto se un indirizzo ip fa parte di una rete o no.
+alcuni esempi: 192.168.1.10/24 è un match per la rete 192.168.1.0/24 perché i primi 24 bit sono uguali, 192.168.1.7/24 è un match per la rete 192.168.1.0/24 per lo stesso motivo di prima, 192.168.2.1/24 **non** è un match per la rete 192.168.1.0/24, perché i primi 24 bit sono diversi.
+
+nei primi due esempi, il router avrebbe mandato il pacchetto tramite l'interfaccia GigabitEthernet0/2, nell'ultimo esempio invece avrebbe mandato il pacchetto tramite un'altra route se era configurata, altrimenti avrebbe droppato il pacchetto se non ci sono route configurate per quella rete.
+
+essendo che la local route è /32, per avere un match tutti e 32 i bit devono essere uguali.
+per questo motivo, l'unico match è 192.168.1.1, nessun altro indirizzo ip può fare match.
+
+quindi ora: se il router riceve un pacchetto con destinazione 192.168.1.1, come fa a scegliere quale delle due route utilizzare?
+come accennato prima, viene scelta quella con il match più stretto, ovvero quella che ha la porzione di network più grande, in questo caso la local route.
+quindi in questo caso il router non manderà il messaggio attraverso l'interfaccia GigabitEthernet0/2.
+questo è l'obiettivo delle local routes: dicono al router "tieni il pacchetto, non trasmetterlo".
+
+nella seconda parte del comando `show ip route` c'è ancora una tipologia di riga che non abbiamo spiegato
+```
+     192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
+```
+queste righe **non** sono routes.
+questa riga indica che ci sono 2 subnet all'interno della rete 192.168.1.0/24, con due netmask diverse, che nel nostro caso sono /24 e /32.
+non abbiamo ancora visto cosa sono le subnet, ma lo vedremo più avanti.
+in generale queste righe possono essere ignorate, basta sapere che non sono routes.
 
 
 
