@@ -963,6 +963,20 @@ questa riga indica che ci sono 2 subnet all'interno della rete 192.168.1.0/24, c
 non abbiamo ancora visto cosa sono le subnet, ma lo vedremo più avanti.
 in generale queste righe possono essere ignorate, basta sapere che non sono routes.
 
+### static routing
+abbiamo visto i due tipi di route che si configurano automaticamente quando configuriamo un'interfaccia in un router, ma solo con quelle non riusciamo a far comunicare un host di una rete x a un host di una rete y.
+per farlo abbiamo bisogno di capire cos'è il default gateway
+
+#### default gateway
+sempre facendo riferimento allo stesso schema, PC1 e PC4 possono mandare pacchetti a tutti i dispositivi della loro rete (PC1 connesso a 192.168.1.0/24 e PC4 connesso a 192.168.4.0/24).
+per poter mandare pacchetti al di fuori della loro rete però, hanno bisogno di un **default gateway**.
+il default gateway è il dispositivo a cui vengono mandati i pacchetti che gli host non sanno come raggiungere, ovvero quelli al di fuori della propria rete.
+è anche detto default route.
+la default route, al contrario della local route che è il "most specific path", è la "least specific path", ovvero 0.0.0.0/0.
+questo vuol dire che qualsiasi indirizzo ip fa match con questa route.
+questo cambia il comportamento di "se non so dove mandare il pacchetto, lo droppo" che invece diventa "se non so dove mandare il pacchetto, lo mando al default gateway".
+per gli host solitamente non c'è bisogno che abbiano configurate le route, quindi hanno solo bisogno di sapere che se devono mandare un pacchetto al di fuori della propria rete lo devono mandare al loro default gateway.
+
 
 
 
