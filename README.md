@@ -977,6 +977,48 @@ questo vuol dire che qualsiasi indirizzo ip fa match con questa route.
 questo cambia il comportamento di "se non so dove mandare il pacchetto, lo droppo" che invece diventa "se non so dove mandare il pacchetto, lo mando al default gateway".
 per gli host solitamente non c'è bisogno che abbiano configurate le route, quindi hanno solo bisogno di sapere che se devono mandare un pacchetto al di fuori della propria rete lo devono mandare al loro default gateway.
 
+Nell'esempio della rete di prima, se PC1 vuole mandare un pacchetto a PC4, deve prima inoltrare il pacchetto a R1.
+Creerà quindi un pacchetto con i seguenti dati impostando come source ip 192.168.1.10 e come destination ip: 192.168.4.10.
+Siccome prima deve mandare il pacchetto al suo default gateway R1, PC1 deve encapsulare i dati in un frame, aggiungendo come destination mac address il mac address dell'interfaccia G0/2 di R1 e come source mac address il mac address di PC1.
+PC1 per sapere qual è il mac address di R1 G0/2 deve fare prima una arp request a R1 (192.168.1.1), ma questo procedimento lo vedremo in dettaglio nella sezione "vita di un pacchetto".
+PC1 quindi inoltra il suo pacchetto dall'interfaccia della sua scheda di rete, arriva allo switch che la inoltra solo nella porta in cui sa che arriva a R1 G0/2.
+Ora che il pacchetto è arrivato a R1, esso decapsula il pacchetto, cioè toglie l'header e trailer del L2, e legge i dati del pacchetto.
+Dopodiché controlla la sua routing table per trovare la most-specific matching route: fin'ora, che non abbiamo configurato nessuna route, R1 ha solo connected e local routes nella sua routing table, quindi non sa dove inoltrare il pacchetto per raggiungere il destination ip.
+In questo caso quindi R1 droppa il pacchetto.
+Per evitare questo comportamento bisogna impostare una route che porti alla rete 192.168.4.0/24.
+
+#### static routes
+Guardando lo schema di rete, notiamo che ci sono due possibili path per andare da PC1 a PC4:
+- PC1 -> R1 -> R3 -> R4 -> PC4
+- PC1 -> R1 -> R2 -> R4 -> PC4
+
+in questa sezione configureremo solo il primo path.
+R2 quindi non sarà utilizzato.
+Ad ogni modo è importante sapere che i router possono essere configurati anche in modo che possano fare load balancing tra le due routes, o anche usare la prima route come route principale e la seconda come backup.
+Queste tecniche verranno spiegate più avanti nel capitolo.
+
+Per far sì che la comunicazione tra PC1 e PC4 vada a buon fine bisogna assicurarsi che ogni router nel path abbia almeno altre due routes configurate: una verso 192.168.1.0/24 e una verso 192.168.4.0/24.
+Questo garantisce la two-way reachability, ovvero PC1 può mandare pacchetti a PC4 e PC4 può mandare pacchetti a PC1.
+Altrimenti le risposte di PC4 non potrebbero arrivare a PC1.
+Le uniche due routes che ci servono che al momento sono configurate sono le due conneted routes una per R1 e una per R4.
+Tutte le altre rotte sono da configurare.
+
+Ogni router ha solo bisogno di sapere a chi inoltrare il pacchetto se deve raggiungere una certa rete, non gli interessa di tutti gli hop successivi.
+Guardando l'infrastruttura di rete quindi, vediamo che R1 va configurato in modo che debba inoltrare i pacchetti a R3 quando riceve un pacchetto da mandare a un host della rete 192.168.4.0/24.
+Quando R1 riceve un pacchetto da mandare alla rete 192.168.4.0/24 quindi sa che deve inoltrare il pacchetto a 192.168.13.3, ovvero R3 G0/0.
+Allo stesso modo va configurato R3 per poter mandare sia i pacchetti alla rete 192.168.1.0/24 che alla rete 192.168.4.0/24.
+In particolare, quando riceve un pacchetto da mandare a 192.168.4.0/24 deve inoltrarlo a 192.168.34.4, ovvero R4 G0/1 e quando riceve un messaggio da inoltrare a 192.168.1.0/24 deve inoltrarlo a 192.168.13.1, ovvero R1 G0/0.
+Infine, va configurato R4 per inviare pacchetti a 192.168.1.0/24, impostando come next-hop 192.168.34.3, ovvero R3 G0/1
+
+<img width="1770" height="737" alt="immagine" src="https://github.com/user-attachments/assets/5cb37a24-b3d8-457e-90a7-de11e94d2207" />
+
+Vediamo adesso come impostare le routes statiche dalla cli di cisco.
+Il comando per 
+
+
+
+
+
 
 
 
