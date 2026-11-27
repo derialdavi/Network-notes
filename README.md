@@ -1046,9 +1046,9 @@ Notiamo che c'è `[1/0]` sulla riga della rotta statica: questo significa `[Admi
 
 Proviamo invece adesso a configurare R3: a questo router va inserita la route sia per raggiungere 192.168.1.0/24 che per raggiungere 192.168.4.0/24:
 ```
-R3(config)# ip route 192.168.1.0 255.255.255.0 192.168.13.1
-R3(config)# ip route 192.168.4.0 255.255.255.0 192.168.34.4
-R3(config)# do show ip route
+R3(config)#ip route 192.168.4.0 255.255.255.0 192.168.34.4
+R3(config)#ip route 192.168.1.0 255.255.255.0 192.168.13.1
+R3(config)#do sh ip route
 Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
        D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
        N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
@@ -1057,7 +1057,186 @@ Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
        * - candidate default, U - per-user static route, o - ODR
        P - periodic downloaded static route
 
+Gateway of last resort is not set
+
+S    192.168.1.0/24 [1/0] via 192.168.13.1
+S    192.168.4.0/24 [1/0] via 192.168.34.4
+     192.168.13.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.13.0/24 is directly connected, GigabitEthernet0/0
+L       192.168.13.3/32 is directly connected, GigabitEthernet0/0
+     192.168.34.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.34.0/24 is directly connected, GigabitEthernet0/1
+L       192.168.34.3/32 is directly connected, GigabitEthernet0/1
 ```
+Infine, per R4:
+```
+R4(config)#ip route 192.168.1.0 255.255.255.0 192.168.34.3
+R4(config)#do sh ip route
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, E - EGP
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       * - candidate default, U - per-user static route, o - ODR
+       P - periodic downloaded static route
+
+Gateway of last resort is not set
+
+S    192.168.1.0/24 [1/0] via 192.168.34.3
+     192.168.4.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.4.0/24 is directly connected, GigabitEthernet0/2
+L       192.168.4.4/32 is directly connected, GigabitEthernet0/2
+     192.168.24.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.24.0/24 is directly connected, GigabitEthernet0/0
+L       192.168.24.4/32 is directly connected, GigabitEthernet0/0
+     192.168.34.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.34.0/24 is directly connected, GigabitEthernet0/1
+L       192.168.34.4/32 is directly connected, GigabitEthernet0/1
+```
+Ora che abbiamo configurato tutte le routes su tutti i routers, possiamo confermare se le configurazioni sono corrette facendo un ping da PC1 a PC4:
+```
+C:\>ping 192.168.4.10
+
+Pinging 192.168.4.10 with 32 bytes of data:
+
+Reply from 192.168.4.10: bytes=32 time<1ms TTL=125
+Reply from 192.168.4.10: bytes=32 time<1ms TTL=125
+Reply from 192.168.4.10: bytes=32 time<1ms TTL=125
+Reply from 192.168.4.10: bytes=32 time<1ms TTL=125
+
+Ping statistics for 192.168.4.10:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 0ms, Average = 0ms
+```
+Questa risposta ci indica che il pacchetto è riuscito ad arrivare a destinazione e tornare a PC1, quindi possiamo confermare che la two-way reachability è configurata correttamente.
+
+Il percorso che fa il pacchetto durante questo ping è il seguente:
+<img width="1361" height="374" alt="Screenshot 2026-11-27 at 19 44 08" src="https://github.com/user-attachments/assets/620349e6-c8cd-44b8-a752-3cd7e9f20a1c" />
+
+ma, come già detto, lo vedremo meglio nella sezione "la vita di un pacchetto".
+
+Volendo, possiamo anche verificare il valore dei dati dei pacchetti usando la simulazione di cisco packet tracer.
+
+Un altro modo per configurare le routes su un router cisco è specificando l'interfaccia su cui deve essere trasmesso il pacchetto
+`ip route <destination ip> <subnet mask> <exit interface>`.
+Ad esempio, possiamo configurare R2 specificando che i pacchetti indirizzati alla rete 192.168.1.0/24 devono essere inoltrati dalla porta G0/0:
+```
+R2(config)#ip route 192.168.1.0 255.255.255.0 G0/0
+```
+Possiamo anche specificare l'ip del next hop:
+```
+R2(config)#ip route 192.168.4.0 255.255.255.0 G0/1 192.168.24.4
+R2(config)#do sh ip route
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, E - EGP
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       * - candidate default, U - per-user static route, o - ODR
+       P - periodic downloaded static route
+
+Gateway of last resort is not set
+
+S    192.168.1.0/24 is directly connected, GigabitEthernet0/0
+S    192.168.4.0/24 [1/0] via 192.168.24.4, GigabitEthernet0/1
+     192.168.12.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.12.0/24 is directly connected, GigabitEthernet0/0
+L       192.168.12.2/32 is directly connected, GigabitEthernet0/0
+     192.168.24.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.24.0/24 is directly connected, GigabitEthernet0/1
+L       192.168.24.2/32 is directly connected, GigabitEthernet0/1
+```
+Interessante notare che configurando una route specificando solo l'interfaccia d'uscita nella routing table viene scritto che la rete è connessa direttamente, cosa che in realtà non è.
+Possiamo vederlo dalla rotta 192.168.1.0/24 configurata in R2.
+Le static route configurate specificando solo l'exit interface si basano su una feature chiamata Proxy ARP per funzionare.
+Generalmente non è un problema, ma si può sempre usare il next hop o sia l'interfaccia che il next hop.
+
+Una specificazione sulla configurazione di una rotta statica con interfaccia e next hop: in caso l'ip del router configurato come next hop dovesse cambiare, la rotta non verrebbe aggiornata in automatico e il pacchetto non verrebbe inviato.
+Questo perché quando si inserisce una rotta **full specified**, IOS controlla solo se la porta è up, in quel caso viene inserita la rotta nella routing table, senza controllare che l'ip del next hop sia effettivamente raggiungibile.
+Quando riceve un pacchetto da mandare alla rete di quella rotta, fa una richiesta ARP chiedendo "chi ha 192.168.24.4?" per mettere nel frame il MAC address di chi rispone, solo uscendo da G0/0.
+Se, nel nostro caso, R4 avesse ad esempio l'ip 192.168.44.4, il router non risponderebbe alla richiesta ARP fatta da R2, quindi non potrebbe completare il frame e dunque il pacchetto viene scartato per **encapsulation failed**.
+Se invece la porta venisse staccata, la rotta viene tolta dalla tabella di routing, perché l'interfaccia di uscita non è più up.
+Se c'è un'altra rotta che copre 192.168.4.0/24 (una default route, una floating static, una rotta dinamica), il traffico passa da quella. Altrimenti la destinazione risulta irraggiungibile.
+Quando G0/1 torna up, la rotta ricompare.
+
+#### Default gateway tra routers
+Abbiamo parlato del default gateway definendolo come route verso 0.0.0.0/0, ovvero la least specific route, che include tutti i possibili indirizzi ip.
+Se un router non ha nessuna route più specifica, il pacchetto viene inoltrato alla default route.
+Una default route è spesso usata per mandare pacchetti su internet.
+Prendiamo come esempio questa rete
+
+<img width="796" height="390" alt="Screenshot 2026-11-28 at 00 07 53" src="https://github.com/user-attachments/assets/d6b46e1e-ace2-499f-9117-f736b4643168" />
+
+R1 è collegato ai routers R2 ed R3, che sono tutti router della stessa azienda.
+In questa situazione possiamo configurare delle rotte specifiche per le reti interne dell'azienda e usare la default route per mandare i pacchetti su internet.
+
+Esempio:
+
+<img width="790" height="331" alt="Screenshot 2026-11-28 at 00 11 43" src="https://github.com/user-attachments/assets/f5259c42-149e-41a2-a07e-c2d6979c974e" />
+
+Possiamo configurare la routing table di R1 così:
+```
+R1# show ip route
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, E - EGP
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       * - candidate default, U - per-user static route, o - ODR
+       P - periodic downloaded static route
+
+Gateway of last resort is not set
+
+S     10.0.0.0/8 [1/0] via 192.168.12.2
+S     172.16.0.0/16 [1/0] via 192.168.13.3
+      192.168.12.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.12.0/24 is directly connected, GigabitEthernet0/1
+L        192.168.12.1/32 is directly connected, GigabitEthernet0/1
+      192.168.13.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.13.0/24 is directly connected, GigabitEthernet0/0
+L        192.168.13.1/32 is directly connected, GigabitEthernet0/0
+      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
+C        203.0.113.0/24 is directly connected, GigabitEthernet0/2
+L        203.0.113.1/32 is directly connected, GigabitEthernet0/2
+```
+Notiamo le due rotte statiche configurate manualmente e la scritta `Gateway of last resort is not set`: questa frase significa che non è stata configurata nessuna default route.
+"Gateway of last resort" è un altro modo per dire default gateway.
+
+Per configurare la default route il comando è lo stesso per configurare qualsiasi altra route:
+```
+R1(config)#ip route 0.0.0.0 0.0.0.0 203.0.13.2
+```
+
+Ora possiamo vedere la nuova rotta nella routing table
+```
+R1# show ip route
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, E - EGP
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       * - candidate default, U - per-user static route, o - ODR
+       P - periodic downloaded static route
+
+Gateway of last resort is 203.0.13.2 to network 0.0.0.0
+
+S*    0.0.0.0/0 [1/0] via 203.0.13.2
+S     10.0.0.0/8 [1/0] via 192.168.12.2
+S     172.16.0.0/16 [1/0] via 192.168.13.3
+      192.168.12.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.12.0/24 is directly connected, GigabitEthernet0/1
+L        192.168.12.1/32 is directly connected, GigabitEthernet0/1
+      192.168.13.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.13.0/24 is directly connected, GigabitEthernet0/0
+L        192.168.13.1/32 is directly connected, GigabitEthernet0/0
+      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
+C        203.0.113.0/24 is directly connected, GigabitEthernet0/2
+L        203.0.113.1/32 is directly connected, GigabitEthernet0/2
+```
+Notiamo che adesso c'è la frase `Gateway of last resort is 203.0.13.2 to network 0.0.0.0` invece di `Gateway of last resort is not set`.
+Vediamo anche la nuova rotta, indicata come `S*`: guardando tra i codici vediamo che `S*` è un possibile default, questo perché potrebbero anche essercene di più di uno.
+
 
 
 
