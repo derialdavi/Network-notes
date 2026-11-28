@@ -1237,6 +1237,66 @@ L        203.0.113.1/32 is directly connected, GigabitEthernet0/2
 Notiamo che adesso c'è la frase `Gateway of last resort is 203.0.13.2 to network 0.0.0.0` invece di `Gateway of last resort is not set`.
 Vediamo anche la nuova rotta, indicata come `S*`: guardando tra i codici vediamo che `S*` è un possibile default, questo perché potrebbero anche essercene di più di uno.
 
+## La vita di un pacchetto
+In questa sezione vedremo quali sono tutti i passaggi che fa un pacchetto per arrivare a destinazione.
+Prendiamo in cosiderazione sempre le stesso schema di rete (mettere schema, con anche mac address se non ci sono) e supponiamo sempre di voler mandare un pacchetto da PC1 a PC4.
+Supponendo che nessun dispositivo della rete non abbia ancora fatto nessun'operazione, gli step sono questi:
+- PC1 prepara il pacchetto, mettendo nel L3 header il suo indirizzo ip (192.168.1.10) come source ip e l'indirizzo ip di PC4 (192.168.4.10) come destination ip.
+- PC1 deve anche preparare il frame, quindi mette il suo mac address (mac address di PC1) come source mac address. Cosa deve mettere come destination mac address? siccome il pacchetto è fuori dalla sua rete, l'instradamento del pacchetto è gestito dal router, ovvero il default gateway, quindi PC1 deve mettere come destination mac address il mac address di R1
+- La mac address table di PC1 però è vuota, quindi non sa quale sia il mac address che corrisponde a 192.168.1.1 (R1), deve quindi fare un ARP request al router per imparare il mac address di R1, mettendo quindi come destination ip address 192.168.1.1 e come destination mac address FF:FF:FF:FF:FF:FF, ovvero il broadcast mac address
+
+(mettere schema con PC1 che "fa" il pacchetto e la sua mac address table di fianco vuota)
+
+- PC1 inoltra il pacchetto dalla sua interfaccia, arrivando così a SW1
+- SW1 riceve il pacchetto dall'interfaccia (nome interfaccia) e legge il source mac address per imparare che quel mac address è raggiungibile dall'interfaccia (nome interfaccia)
+
+(mettere schema con SW1 che popola la sua mac address table)
+
+- SW1 ora legge il destination mac address per sapere dove inviare il pacchetto. siccome il destination mac address è il broadcast mac address, SW1 inoltra il pacchetto a tutte le interfacce up tranne quella da cui l'ha ricevuto
+- a questo punto R1 riceve il pacchetto di PC1: decapsula il pacchetto togliendo l'header e trailer del layer 2 e legge il destination ip address: il destination ip address fa match con la local route di R1 sull'interfaccia G0/2, questo perché è il suo stesso ip di quell'interfaccia, quindi si tiene il pacchetto e lo analizza
+
+(mettere schema con il pacchetto che è arrivato a R1 con l'arp request)
+
+- a questo punto R1 può rispondere con un ARP reply, prepara quindi un pacchetto con destination ip e mac address gli indirizzi di PC1, che impara leggendo l'ARP request (in questo step R1 si salva nella sua mac address table il mac address di PC1? penso di si) e rispedisce il pacchetto con la risposta dall'interfaccia da cui l'ha ricevuto (credo che lo invii in quell'interfaccia proprio perché se la salva nella mac address table, non perché il protocollo dice di rinviare il pacchetto all'interfaccia da cui è stata ricevuta la richiesta, anche se credo che sia uguale)
+
+(schema con R1 che invia l'ARP reply, eventualmente con la sua mac address table)
+
+- SW1 riceve un pacchetto dall'interfaccia (nome interfaccia collegata a R1) e si salva nella sua mac address table che per raggiungere il mac address (mac address di R1) (R1) deve usare (nome interfaccia)
+- SW1 legge il destination mac address dell'ARP reply, questa volta il frame è unicast e SW1 conosce già il mac di destinazione dato che se l'era salvato prima, quindi inoltra il pacchetto dalla sua interfaccia (nome interfaccia collegata a PC1)
+
+(schema con SW1 che manda a PC1 l'ARP reply di R1, aggiornando la sua mac address table)
+
+- finalmente PC1 riceve l'ARP reply e si segna che l'indirizzo ip 192.168.1.1 corrisponde all'indirizzo mac (mac address di R1) nella sua arp table
+- a questo punto PC1 ha tutto il necessario per poter mandare il suo messaggio a PC4, prepara quindi un pacchetto con destination ip 192.168.4.10 (PC4) e con destination mac address (mac address di R1) (R1)
+
+(schema con nuovo pacchetto di PC1, con anche arp table)
+
+- PC1 spedisce il pacchetto dalla sua interfaccia, che arriva a SW1 che legge il destination mac address, siccome è il mac address di R1, che SW1 si è salvato nella sua mac address table, lo inoltra solo sull'interfaccia (interfaccia con R1)
+- R1 riceve il pacchetto di PC1, toglie L2 e legge il destination ip address, non è se stesso di quell'interfaccia, quindi deve trovare una route, altrimenti il pacchetto viene droppato
+- la rotta configurata per inviare pacchetti alla rete 192.168.4.0/24 fa inviare i pacchetti a 192.168.13.3
+- R1 quindi deve rimettere header e trailer L2 e inviare il pacchetto, ma non conosce il mac address di R3, deve quindi fare un arp request per conoscere il mac address di R3, inoltrando un nuovo pacchetto con destination ip address 192.168.13.3 e destination mac address FF:FF:FF:FF:FF:FF
+
+(schema con R1 che manda due nuovi pacchetti a R2 e R3 per arp request, tenendo il pacchetto di PC1 in "pausa")
+
+- R2 riceve il pacchetto, ma siccome il destination address non fa match con nessuna delle sue rotte, lo droppa
+- R3 invece riceve il pacchetto e siccome l'ip corrisponde a quello dell'interfaccia (interfaccia R3-R1), lo esamina, vede che è un arp request e risponde, dando a R1 il suo mac address
+
+(schema risposta di R3, con mac address e arp table)
+
+- R1 riceve la risposta e aggiorna la sua arp e mac address table. a questo punto può finire il pacchetto che stava preparando, aggiungendo il mac address di R3 su quell'interfaccia
+- R1 spedisce il nuovo pacchetto a R3 che ne toglie header e trailer L2 e legge destination ip address: non è indirizzato a quell'interfaccia, quindi deve trovare una route per poter inoltrare il pacchetto
+- come per R1, la route è presente in R3, ovvero va inviato il pacchetto a 192.168.34.4 (R4), ma R3 ancora non sa il mac address di 192.168.34.4, deve quindi fare un arp request per scoprirlo
+
+(... stessa cosa che ha fatto R1 con R3 ma stavolta è R3 con R4)
+
+- il pacchetto arriva a R4: R4 legge il destination address e non è quello dell'interfaccia in cui gli è arrivato, ma ha nella configurazione una connected route per raggiungere i dispositivi di quella rete
+- R4 quindi fa un arp request solo sull'interfaccia in cui è collegata la connected route, così può scoprire il mac address di PC4
+
+(tutto il procedimento di arp da R4 a PC4, con anche la mac address table di SW4, per poi finalmente far arrivare il pacchetto a PC4)
+
+Il pacchetto partito da PC1 ha finalmente raggiunto PC4.
+Dopo questo primo "viaggio", se pc4 vuole mandare un pacchetto a pc1 il processo sarebbe più veloce, in quanto non ci sarebbero arp request da fare.
+
 
 
 
