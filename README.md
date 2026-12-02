@@ -1298,6 +1298,59 @@ Il pacchetto partito da PC1 ha finalmente raggiunto PC4.
 Dopo questo primo "viaggio", se pc4 vuole mandare un pacchetto a pc1 il processo sarebbe più veloce, in quanto non ci sarebbero arp request da fare.
 
 
+## Subnetting
+Il subnetting è una tecnica sviluppata per evitare un problema: lo spreco di indirizzi IP.
+Quando un'azienda ha bisogno di un indirizzo ip, un ente come l'IANA assegna una classe come A o B per un'azienda grande, oppure C per un'azienda piccola (riferimento alla tabelle delle classi di indirizzi IP).
+Però vediamo questo caso: un'azienda ha bisogno di indirizzi IP per un totale di 5000 hosts, siccome la classe C non è abbastanza per contenere tutti quegli host, gli viene assegnato una rete di classe B.
+Questo però risulta in oltre 60000 indirizzi IP sprecati.
+Oppure ancora in questa rete risultano 252 indirizzi sprecati (tolti network, broadcast, R1 e R2)
+
+<img width="1337" height="433" alt="Screenshot 2026-12-02 at 17 06 35" src="https://github.com/user-attachments/assets/18957542-2c58-4736-ade0-1e785dda83f9" />
+
+### Classless Inter-Domain Routing
+Nel 1993, l'IETF ha introdotto il CIDR per sostituire il sistema di indirizzamento per classi.
+Con CIDR, i requisiti
+- class A = /8
+- class B = /16
+- class C = /24
+
+sono stati rimossi (quindi vuol dire che adesso un indirizzo di classe A è solo un indirizzo che comincia con 0, indipendentemente dalla porzione di rete?).
+Questo permette alle grandi reti di essere suddivise in sottoreti (subnetworks, subnets) più piccole, aumnetando l'efficienza.
+
+Vediamo degli esempi.
+Prendiamo in considerazione i due router di prima
+
+<img width="728" height="221" alt="Screenshot 2026-12-02 at 17 17 03" src="https://github.com/user-attachments/assets/be834f60-37bf-4743-aef6-d66e0d6fb983" />
+
+in questo caso, è stata assegnata la rete 203.0.113.0/24, questo vuol dire che i primi 24 bit sono fissi e gli altri 8 possono variare e come abbiamo già detto in questo caso sono sprecati 252 indirizzi IP.
+CIDR ci permette di modificare la porzione di rete: invece di assegnare 203.0.113.0/24 potremmo assegnare 203.0.113.0/25, avendo quindi solo 128 indirizzi ip a disposizione, di cui 4 "in uso" e gli altri 124 sprecati.
+Abbiamo fatto un passo avanti.
+In questo caso possiamo quindi decidere di aumentare la porzione di rete fino a che non raggiungiamo il numero subito sopra (o uguale) di host necessari per la nostra rete.
+Andando avanti con i calcoli (magari mettere una tabella) scopriamo che per due dispositivi la subnet più piccola è la /30, che contiene 4 indirizzi, di cui due che non sono utilizzabili e i due che ci servono per gli host.
+Ecco che abbiamo ridotto al massimo il numero di indirizzi IP sprecati, consentendo a tutti gli altri che avremmo sprecato (da 203.0.113.4 a 203.0.113.255) di essere utilizzati da altre sottoreti.
+
+Actually, per una connessione come questa (point to point) usare una sottorete /31 è valido: in una rete con solo due host non c'è bisogno del broadcast e network address, per cui possono essere assegnati a degli hosts.
+Infatti se ci proviamo su un router è fattibile, receveremo solo un warning
+
+```
+R1(config-if)# ip address 203.0.113.0 255.255.255.254
+%Warning: use /31 mask on non point-to-point interface cautiously
+```
+(spiegare velocemente perché su cisco packet tracer non funziona. su un vero cisco ios funziona, oppure anche su gns)
+
+A questo punto, gli indirizzi ip rimanenti della rete 203.0.113.0/24 (da 203.0.113.2 a 203.0.113.255) sono disponibili in altre subnets, aumentando ancora di due il numero di indirizzi "ottimizzati".
+
+La mask /32 invece non è utilizzabile per assegnare ip agli host ovviamente, perché non ci sono indirizzi disponibili.
+Questo però non vuol dire che non sia utilizzata.
+Come abbiamo visto nella sezione del routing può essere usata per creare una local route, oppure per fare una route per un singolo indirizzo ip.
+Ad ogni modo, non preoccupiamocene adesso.
+
+Vediamo un esempio pratico di come usare le subnet mask:
+
+(un'azienda ha ricevuto l'indirizzo 192.168.0.1/24, c'è un router e 4 reti della stessa azienda: la prima rete ha 70 host, la seconda 45, la terza e la quarta 30 host. fare tutti i calcoli per ogni rete partendo dalla /30 fino a quella con il numero di host minimi per poter far entrare tutto. dire anche che avere il numero perfetto non è il top e sarebbe meglio lasciarsi un po' di spazio se possibile. mettere anche un grafichino)
+
+
+
 
 
 
